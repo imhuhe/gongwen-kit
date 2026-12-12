@@ -16,7 +16,7 @@ const BIN = path.resolve(__dirname, "..", "bin", "gongwen.js");
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "gongwen-bin-"));
 // 断言失败也要清掉自己建的目录
 process.on("exit", () => fs.rmSync(cwd, { recursive: true, force: true }));
-const run = (args) => spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+const run = (args, env) => spawnSync(process.execPath, args, { cwd, encoding: "utf8", env: { ...process.env, ...(env || {}) } });
 const gw = (...args) => run([BIN, ...args]);
 
 let r = gw("where");
@@ -63,8 +63,13 @@ assert.strictEqual(r.stderr, "", "check --json 通过时 stderr 应为空：" + 
 assert.deepStrictEqual(rep.checks.map((c) => c.check), ["体例", "数字自洽", "文风"]);
 
 assert.strictEqual(gw("new", "--form", "wen", "--out", "b.js", "--title", "关于筹画工作的通知").status, 0);
-run(["b.js"]); // 出稿时机检会命中并以非零退出，docx 照样写出
-assert.ok(fs.existsSync(path.join(cwd, "b.docx")), "没写出 b.docx");
+// 出稿闸（2026-12-12）：带异形词的稿子直接拦下，不落盘。
+r = run(["b.js"]);
+assert.notStrictEqual(r.status, 0, "出稿闸应拦下带异形词的稿");
+assert.ok(!fs.existsSync(path.join(cwd, "b.docx")), "闸未过时不该写出 b.docx");
+// 造样张供后面的 --json 命中路径用：测试工具显式放行闸门。
+run(["b.js"], { GONGWEN_NO_GATE: "1" });
+assert.ok(fs.existsSync(path.join(cwd, "b.docx")), "放行闸门后应写出 b.docx");
 r = gw("check", "b.docx", "--json");
 assert.strictEqual(r.status, 1, "--json 时退出码由 status 决定：有拦稿命中就是 1，不看 --strict");
 rep = JSON.parse(r.stdout);
