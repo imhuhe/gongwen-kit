@@ -25,6 +25,9 @@ assert.strictEqual(fs.realpathSync(r.stdout.trim()), fs.realpathSync(path.dirnam
 
 r = gw("new", "--form", "wen", "--out", "a.js");
 assert.strictEqual(r.status, 0, "new 失败：" + r.stderr);
+const source = fs.readFileSync(path.join(cwd, "a.js"));
+assert.strictEqual(gw("new", "--form", "zhang", "--out", "a.js").status, 2);
+assert.deepStrictEqual(fs.readFileSync(path.join(cwd, "a.js")), source);
 r = run(["a.js"]);
 assert.strictEqual(r.status, 0, "稿源脚本出稿失败：" + r.stdout + r.stderr);
 assert.ok(fs.existsSync(path.join(cwd, "a.docx")), "没写出 a.docx");

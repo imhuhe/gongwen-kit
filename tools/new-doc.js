@@ -74,5 +74,11 @@ ${body}
 writeDoc(doc, out);
 `;
 
-fs.writeFileSync(out, content);
+try {
+  fs.writeFileSync(out, content, { flag: "wx" });
+} catch (err) {
+  if (err.code !== "EEXIST") throw err;
+  console.error("稿源已存在，请另选路径：" + out);
+  process.exit(2);
+}
 console.log("→", out, "（写完正文出稿：node " + out + "）");
